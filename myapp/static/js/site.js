@@ -49,32 +49,102 @@ function initBackToTopButton() {
   toggleButton();
 }
 
-function initPlaceholderActions() {
-  document.body.addEventListener('click', (event) => {
-    const target = event.target.closest('button, a');
-    if (!target) return;
+function ensureNotePreviewOverlay() {
+  let overlay = document.getElementById('note-preview-overlay');
+  if (overlay) return overlay;
 
-    if (target.tagName === 'A' && target.getAttribute('href') === '#') {
-      event.preventDefault();
-      showToast('Feature coming soon', '✨');
-      return;
-    }
+  overlay = document.createElement('div');
+  overlay.id = 'note-preview-overlay';
+  overlay.className = 'note-preview-overlay';
+  overlay.innerHTML = `
+    <div class="note-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="note-preview-title">
+      <div class="note-preview-header">
+        <h3 id="note-preview-title">Note preview</h3>
+        <button class="note-preview-close" type="button" aria-label="Close preview">&times;</button>
+      </div>
+      <iframe class="note-preview-frame" title="Note preview"></iframe>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  return overlay;
+}
 
-    if (target.tagName === 'BUTTON') {
-      const type = target.getAttribute('type');
-      const isSubmit = type === 'submit';
-      const isButton = type === 'button' || !type;
-      if (isButton && (target.classList.contains('btn-sm') || target.classList.contains('btn-icon') || target.classList.contains('btn-submit'))) {
-        event.preventDefault();
-        showToast('This action is not wired yet', '✨');
-      }
+function initNotePreview() {
+  const overlay = ensureNotePreviewOverlay();
+  const title = overlay.querySelector('#note-preview-title');
+  const frame = overlay.querySelector('.note-preview-frame');
+  const closeButton = overlay.querySelector('.note-preview-close');
+
+  const closePreview = () => {
+    overlay.classList.remove('is-open');
+    frame.src = 'about:blank';
+    document.body.style.overflow = '';
+  };
+
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('.note-preview-trigger');
+    if (!button) return;
+
+    event.preventDefault();
+    title.textContent = button.dataset.previewTitle || 'Note preview';
+    frame.src = button.dataset.previewUrl;
+    overlay.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+  });
+
+  closeButton.addEventListener('click', closePreview);
+  overlay.addEventListener('click', (event) => {
+    if (event.target === overlay) closePreview();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && overlay.classList.contains('is-open')) {
+      closePreview();
     }
   });
 }
 
+function initNoteFeedbackToggles() {
+  document.addEventListener('click', (event) => {
+    const toggle = event.target.closest('.note-feedback-toggle');
+    if (!toggle) return;
+
+    event.preventDefault();
+    const form = document.getElementById(toggle.dataset.feedbackTarget);
+    if (!form) return;
+
+    form.hidden = !form.hidden;
+    if (!form.hidden) {
+      form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  });
+
+  document.addEventListener('submit', (event) => {
+    const form = event.target.closest('.note-feedback-form');
+    if (form) {
+      form.hidden = true;
+    }
+  });
+}
+
+function initNoteDeleteConfirmations() {
+  document.addEventListener('submit', (event) => {
+    const form = event.target.closest('.note-delete-form');
+    if (!form) return;
+
+    if (!window.confirm('Delete this uploaded note? This action cannot be undone.')) {
+      event.preventDefault();
+    }
+  });
+}
+
+function initPlaceholderActions() {}
+
 function initGlobalSiteScripts() {
   initRevealAnimations();
   initBackToTopButton();
+  initNotePreview();
+  initNoteFeedbackToggles();
+  initNoteDeleteConfirmations();
   initPlaceholderActions();
 }
 

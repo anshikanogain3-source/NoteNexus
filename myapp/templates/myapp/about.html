@@ -118,7 +118,7 @@
     }
 
     .about-form .form-group {
-        margin-bottom: 1.5rem;
+        margin-bottom: 0.5rem;
     }
 
     .about-form label {
@@ -167,6 +167,38 @@
         font-weight: 600;
         margin-bottom: 1rem;
     }
+/* Align Radio Buttons (Feedback Type) */
+.about-form ul {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    gap: 1.5rem; /* Space between options */
+    margin-top: 0.5rem;
+}
+
+.about-form ul li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+    color: var(--text-gray);
+}
+
+/* Fix individual radio/checkbox sizing */
+.about-form input[type="radio"], 
+.about-form input[type="checkbox"] {
+    width: auto; /* Overrides your 100% width rule */
+    margin: 0;
+    cursor: pointer;
+}
+
+/* Align the "Urgent" Checkbox line */
+.checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
 
     @media (max-width: 992px) {
         .contact-container {
@@ -272,37 +304,40 @@
 <section class="about-section">
     <div class="contact-container reveal">
 
+        {% if messages %}
+        <div class="messages" style="width: 100%; margin-bottom: 1rem;">
+            {% for message in messages %}
+            <div style="padding: 1rem; border-radius: 12px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; margin-bottom: 0.75rem;">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
 
         <!-- Contact Us Form -->
         <div class="form-wrapper">
             <h3>Contact Us</h3>
             <p>Have questions or need support? Reach out to our team.</p>
 
-            <form class="about-form" action="#" method="POST">
+            <form id="contact-form" class="about-form" action="{% url 'about' %}" method="POST">
+                {{ contact_form.non_field_errors }}
                 <div class="form-group">
-                    <label for="name">Full Name</label>
-                    <input type="text" id="name" name="name" placeholder="John Doe" required>
+                    <label for="id_contact-from_name">Full Name</label>
+                    {{ contact_form.from_name }}
                 </div>
                 <div class="form-group">
-                    <label for="email">Email Address</label>
-                    <input type="email" id="email" name="email" placeholder="john@example.com" required>
+                    <label for="id_contact-reply_to">Email Address</label>
+                    {{ contact_form.reply_to }}
                 </div>
                 <div class="form-group">
-                    <label for="subject">Subject</label>
-                    <select id="subject" name="subject" class="form-control"
-                        style="width: 100%; padding: 1rem; border: 1px solid var(--border-color); border-radius: 8px; font-family: inherit; font-size: 1rem;"
-                        required>
-                        <option value="" disabled selected>Select a subject</option>
-                        <option value="support">General Support</option>
-                        <option value="billing">Billing Inquiry</option>
-                        <option value="partnership">Partnership</option>
-                    </select>
+                    <label for="id_contact-subject">Subject</label>
+                    {{ contact_form.subject }}
                 </div>
                 <div class="form-group">
-                    <label for="message">Message</label>
-                    <textarea id="message" name="message" placeholder="How can we help you?" required></textarea>
+                    <label for="id_contact-message">Message</label>
+                    {{ contact_form.message }}
                 </div>
-                <button type="submit" class="btn-submit btn-block">Send Message</button>
+                <button type="submit" name="contact-submit" class="btn-submit btn-block">Send Message</button>
             </form>
         </div>
 
@@ -312,35 +347,24 @@
             <h3>Platform Feedback</h3>
             <p>Help us improve! Send your suggestions directly to the admin team.</p>
 
-            <form class="about-form" action="#" method="POST">
+            <form class="about-form" action="{% url 'about' %}" method="POST">
+                {% csrf_token %}
+                {{ feedback_form.non_field_errors }}
                 <div class="form-group">
-                    <label for="feedback_type">Feedback Type</label>
-                    <div style="display: flex; gap: 1rem; margin-top: 0.5rem;">
-                        <label
-                            style="font-weight: normal; display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                            <input type="radio" name="type" value="bug" style="width: auto;"> Bug Report
-                        </label>
-                        <label
-                            style="font-weight: normal; display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                            <input type="radio" name="type" value="feature" style="width: auto;" checked> Feature
-                            Request
-                        </label>
-                    </div>
+                    <label>Feedback Type</label>
+                    {{ feedback_form.feedback_type }}
                 </div>
                 <div class="form-group">
-                    <label for="admin_message">Your Feedback</label>
-                    <textarea id="admin_message" name="admin_message"
-                        placeholder="Your feeback is most important to us....." required
-                        style="min-height: 200px;"></textarea>
+                    <label for="id_feedback-message">Your Feedback</label>
+                    {{ feedback_form.message }}
                 </div>
-                <div class="form-group">
-                    <label
-                        style="font-weight: normal; display: flex; align-items: center; gap: 0.5rem; color: var(--text-gray); font-size: 0.9rem; cursor: pointer;">
-                        <input type="checkbox" name="urgent" style="width: auto;"> Mark as urgent (Critical bugs only)
+                <div class="form-group checkbox-group">
+                {{ feedback_form.urgent }}
+                    <label for="{{ feedback_form.urgent.id_for_label }}" style="margin: 0; font-weight: normal; color: var(--text-gray); font-size: 0.9rem; cursor: pointer;">
+                         Mark as urgent <span style="opacity: 0.7;">(Critical bugs only)</span>
                     </label>
-                </div>
-                <button type="submit" class="btn-submit btn-block" style="background: var(--text-dark);">Submit to
-                    Admins</button>
+                    </div>
+                <button type="submit" name="feedback-submit" class="btn-submit btn-block" style="background: var(--text-dark);">Submit to Admins</button>
             </form>
         </div>
 

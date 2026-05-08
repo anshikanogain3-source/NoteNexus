@@ -84,7 +84,7 @@ function initAuthPage() {
   initFormValidation();
 
   const urlParams = new URLSearchParams(window.location.search);
-  const activeTab = urlParams.get('tab') || 'login';
+  const activeTab = urlParams.get('tab') || document.body.dataset.activeTab || 'login';
   switchTab(activeTab);
 }
 

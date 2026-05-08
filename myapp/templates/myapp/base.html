@@ -20,7 +20,6 @@
         </div>
         <nav class="nav-links">
             {% block navbar %}
-            <!-- User is not logged in -->
             <a href="{% url 'about' %}">About</a>
             <a href="{% url 'auth' %}">Log in</a>
             <a href="{% url 'auth' %}" class="login-link">Sign up</a>
@@ -29,6 +28,13 @@
     </header>
 
     <main>
+        {% if messages %}
+        <div class="site-messages">
+            {% for message in messages %}
+            <div class="site-message site-message-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
         {% block content %}
         {% endblock %}
     </main>

@@ -76,6 +76,28 @@ a {
   color: inherit;
 }
 
+.site-messages {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 1rem auto 0;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.site-message {
+  border: 1px solid rgba(0, 168, 45, 0.18);
+  border-radius: 8px;
+  background: rgba(0, 168, 45, 0.08);
+  color: #086526;
+  padding: 0.85rem 1rem;
+  font-size: 0.94rem;
+}
+
+.site-message-error {
+  border-color: rgba(220, 38, 38, 0.22);
+  background: rgba(220, 38, 38, 0.08);
+  color: #991b1b;
+}
+
 /* Header */
 header {
   position: sticky;
@@ -237,19 +259,27 @@ main {
 }
 
 .form-group input,
-.form-group select {
+.form-group select,
+.form-group textarea {
   width: 100%;
   padding: 0.75rem;
   border: 1px solid var(--border-color);
   border-radius: 6px;
   font-size: 1rem;
+  font-family: inherit;
 }
 
 .form-group input:focus,
-.form-group select:focus {
+.form-group select:focus,
+.form-group textarea:focus {
   outline: none;
   border-color: var(--primary-color);
   box-shadow: 0 0 0 2px rgba(0, 168, 45, 0.2);
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 100px;
 }
 
 .btn-submit {
@@ -658,6 +688,75 @@ footer {
   color: var(--primary-color);
 }
 
+.note-feedback-form {
+  gap: 0.75rem;
+  padding: 0 1.25rem 1.25rem;
+}
+
+.note-feedback-form[hidden] {
+  display: none !important;
+}
+
+.note-feedback-form:not([hidden]) {
+  display: grid;
+}
+
+.note-preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: none;
+  background: rgba(15, 23, 42, 0.68);
+  padding: 2rem;
+}
+
+.note-preview-overlay.is-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.note-preview-dialog {
+  width: min(1100px, 100%);
+  height: min(780px, calc(100vh - 4rem));
+  background: var(--white);
+  border-radius: 12px;
+  box-shadow: 0 30px 90px rgba(15, 23, 42, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.note-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.note-preview-header h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.note-preview-close {
+  border: none;
+  background: transparent;
+  color: var(--text-gray);
+  cursor: pointer;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.note-preview-frame {
+  width: 100%;
+  flex: 1;
+  border: none;
+  background: #f8fafc;
+}
+
 /* Upload Section */
 .upload-section {
   background: var(--white);
@@ -1038,6 +1137,34 @@ input:checked+.slider:before {
   color: white;
 }
 
+.btn-outline-primary {
+  background: transparent;
+  border: 1px solid var(--primary-color);
+  color: var(--primary-color);
+}
+
+.btn-outline-primary:hover {
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.btn-approve {
+  background-color: #10b981;
+  color: white;
+}
+
+.btn-approve:hover {
+  background-color: #0f9f6f;
+}
+
+.btn-reject {
+  background-color: #ef4444;
+  color: white;
+}
+
+.btn-reject:hover {
+  background-color: #dc2626;
+}
+
 .btn-primary-sm:hover {
   background-color: var(--primary-hover);
 }
@@ -1112,3 +1239,131 @@ input:checked+.slider:before {
 }
 .toast.show { transform: translateY(0); opacity: 1; }
 .toast-icon { font-size: 1.2rem; }
+
+/* ========== FORM INPUTS & CHECKBOXES ========== */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="file"],
+textarea,
+select {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+  background-color: var(--white);
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="file"]:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(0, 168, 45, 0.1);
+  background-color: var(--white);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+/* Checkbox styling */
+input[type="checkbox"] {
+  width: auto !important;
+  min-width: 18px;
+  height: 18px;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+input[type="checkbox"]:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(0, 168, 45, 0.2);
+}
+
+/* RadioSelect styling */
+input[type="radio"] {
+  width: auto !important;
+  min-width: 18px;
+  height: 18px;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+input[type="radio"]:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(0, 168, 45, 0.2);
+}
+
+/* Form field label and input container alignment */
+.form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  color: var(--text-dark);
+}
+
+.form-group {
+  margin-bottom: 1.5rem;
+}
+
+/* RadioSelect widgets - ensure proper alignment */
+.form-group ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.form-group li {
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+}
+
+.form-group li label {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0;
+  font-weight: normal;
+  cursor: pointer;
+}
+
+.form-group li input[type="radio"],
+.form-group li input[type="checkbox"] {
+  margin-right: 0.5rem;
+  margin-bottom: 0;
+  cursor: pointer;
+  width: auto !important;
+  min-width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* Checkbox and Radio in labels - for proper alignment */
+label input[type="checkbox"],
+label input[type="radio"] {
+  width: auto !important;
+  min-width: 18px;
+  height: 18px;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+label input[type="checkbox"]:focus,
+label input[type="radio"]:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(0, 168, 45, 0.2);
+}

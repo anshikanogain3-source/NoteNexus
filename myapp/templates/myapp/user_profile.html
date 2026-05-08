@@ -9,7 +9,7 @@
 <a href="#">Browse Notes</a>
 <a href="{% url 'about' %}">About</a>
 <a href="{% url 'user_profile' %}" class="login-link">Profile</a>
-<a href="{% url 'home' %}">Logout</a>
+<a href="{% url 'logout' %}">Logout</a>
 {% endblock %}
 
 {% block content %}
@@ -17,14 +17,14 @@
 
     <!-- Profile Header -->
     <div class="profile-header">
-        <div class="profile-avatar-lg">A</div>
+        <div class="profile-avatar-lg">{{ initials }}</div>
         <div class="profile-header-info">
-            <h2>Anshika</h2>
-            <p>Student &bull; Computer Science &bull; Joined May 2026</p>
+            <h2>{{ display_name }}</h2>
+            <p>{{ role_label }} &bull; Joined {{ joined_date|date:"M Y" }}</p>
             <div class="profile-badges">
                 <span class="tag" style="background: #e0f5e5; color: var(--primary-color);">Active Learner</span>
-                <span class="tag" style="background: #e5f0ff; color: #2196f3;">42 Notes Viewed</span>
-                <span class="tag" style="background: #fff4e5; color: #ff9800;">15 Downloads</span>
+                <span class="tag" style="background: #e5f0ff; color: #2196f3;">{{ profile_stats.views }} Views</span>
+                <span class="tag" style="background: #fff4e5; color: #ff9800;">{{ profile_stats.downloads }} Downloads</span>
             </div>
         </div>
         <div class="profile-header-actions">
@@ -43,14 +43,16 @@
                 Personal Information
             </h3>
             <div class="profile-card">
-                <form>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_profile">
                     <div class="form-group">
                         <label for="fullname">Full Name</label>
-                        <input type="text" id="fullname" value="Anshika" placeholder="Your full name">
+                        <input type="text" id="fullname" name="full_name" value="{{ display_name }}" placeholder="Your full name" required>
                     </div>
                     <div class="form-group">
                         <label for="email">Email Address</label>
-                        <input type="email" id="email" value="anshika@example.com" placeholder="Your email">
+                        <input type="email" id="email" name="email" value="{{ request.user.email }}" placeholder="Your email" required>
                     </div>
                     <div class="form-group">
                         <label for="phone">Phone Number</label>
@@ -66,7 +68,7 @@
                         <input type="text" id="university" value="Anna University" placeholder="Your institution">
                     </div>
                     <div style="display: flex; gap: 0.8rem;">
-                        <button type="button" class="btn-submit"
+                        <button type="submit" class="btn-submit"
                             style="width: auto; padding: 0.6rem 1.5rem; margin-top: 0;">Save Changes</button>
                         <button type="button" class="btn-sm" style="padding: 0.6rem 1.5rem;">Cancel</button>
                     </div>
@@ -82,20 +84,22 @@
                 Change Password
             </h3>
             <div class="profile-card">
-                <form>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="change_password">
                     <div class="form-group">
                         <label for="current-pass">Current Password</label>
-                        <input type="password" id="current-pass" placeholder="Enter current password">
+                        <input type="password" id="current-pass" name="old_password" placeholder="Enter current password" required>
                     </div>
                     <div class="form-group">
                         <label for="new-pass">New Password</label>
-                        <input type="password" id="new-pass" placeholder="Enter new password">
+                        <input type="password" id="new-pass" name="new_password1" placeholder="Enter new password" required>
                     </div>
                     <div class="form-group">
                         <label for="confirm-pass">Confirm New Password</label>
-                        <input type="password" id="confirm-pass" placeholder="Confirm new password">
+                        <input type="password" id="confirm-pass" name="new_password2" placeholder="Confirm new password" required>
                     </div>
-                    <button type="button" class="btn-submit"
+                    <button type="submit" class="btn-submit"
                         style="width: auto; padding: 0.6rem 1.5rem; margin-top: 0;">Update Password</button>
                 </form>
             </div>
