@@ -100,10 +100,24 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 4rem;
+        align-items: start;
         background: white;
         padding: 4rem;
         border-radius: 24px;
         box-shadow: var(--shadow-md);
+    }
+
+    .contact-messages {
+        grid-column: 1 / -1;
+        margin-bottom: 0.5rem;
+    }
+
+    .contact-message {
+        padding: 1rem;
+        border-radius: 12px;
+        background: #ecfdf5;
+        color: #065f46;
+        border: 1px solid #a7f3d0;
     }
 
     .form-wrapper h3 {
@@ -305,9 +319,9 @@
     <div class="contact-container reveal">
 
         {% if messages %}
-        <div class="messages" style="width: 100%; margin-bottom: 1rem;">
+        <div class="messages contact-messages">
             {% for message in messages %}
-            <div style="padding: 1rem; border-radius: 12px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; margin-bottom: 0.75rem;">
+            <div class="contact-message">
                 {{ message }}
             </div>
             {% endfor %}
@@ -320,6 +334,7 @@
             <p>Have questions or need support? Reach out to our team.</p>
 
             <form id="contact-form" class="about-form" action="{% url 'about' %}" method="POST">
+                {% csrf_token %}
                 {{ contact_form.non_field_errors }}
                 <div class="form-group">
                     <label for="id_contact-from_name">Full Name</label>

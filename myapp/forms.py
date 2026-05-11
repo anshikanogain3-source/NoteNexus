@@ -203,3 +203,46 @@ class FeedbackForm(forms.Form):
         required=False,
         widget=forms.CheckboxInput(),
     )
+
+
+class DoubtForm(forms.Form):
+    question = forms.CharField(
+        max_length=1000,
+        widget=forms.Textarea(
+            attrs={
+                'placeholder': 'Ask your question here...',
+                'rows': 5,
+                'required': True,
+            }
+        ),
+    )
+    subject = forms.ChoiceField(
+        choices=[
+            ('programming', 'Programming'),
+            ('web_dev', 'Web Development'),
+            ('database', 'Database'),
+            ('dsa', 'Data Structures & Algorithms'),
+            ('machine_learning', 'Machine Learning'),
+            ('cloud', 'Cloud Computing'),
+            ('devops', 'DevOps'),
+            ('other', 'Other'),
+        ],
+        widget=forms.Select(
+            attrs={
+                'required': True,
+            }
+        ),
+    )
+
+
+class DoubtReplyForm(forms.Form):
+    reply_text = forms.CharField(
+        max_length=2000,
+        widget=forms.Textarea(
+            attrs={
+                'placeholder': 'Write your reply here...',
+                'rows': 3,
+                'required': True,
+            }
+        ),
+    )

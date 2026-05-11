@@ -139,6 +139,105 @@ function initNoteDeleteConfirmations() {
 
 function initPlaceholderActions() {}
 
+/* ========== DOUBT OVERLAY INITIALIZATION ========== */
+function initDoubtOverlays() {
+  // User Dashboard Doubt Overlay
+  const userDoubtBtn = document.getElementById('open-user-doubt-tab');
+  const userDoubtOverlay = document.getElementById('user-doubt-overlay');
+  const closeUserDoubtBtn = document.getElementById('close-user-doubt-tab');
+  const userDoubtForm = document.getElementById('user-doubt-form');
+
+  if (userDoubtBtn && userDoubtOverlay) {
+    userDoubtBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      userDoubtOverlay.style.display = 'block';
+      document.body.style.overflow = 'hidden';
+    });
+
+    closeUserDoubtBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      userDoubtOverlay.style.display = 'none';
+      document.body.style.overflow = '';
+      if (userDoubtForm) userDoubtForm.reset();
+    });
+
+    userDoubtOverlay.addEventListener('click', (e) => {
+      if (e.target === userDoubtOverlay) {
+        userDoubtOverlay.style.display = 'none';
+        document.body.style.overflow = '';
+        if (userDoubtForm) userDoubtForm.reset();
+      }
+    });
+
+    if (userDoubtForm) {
+      userDoubtForm.addEventListener('submit', (e) => {
+        const question = userDoubtForm.querySelector('[name="question"]').value.trim();
+        const subject = userDoubtForm.querySelector('[name="subject"]').value;
+        
+        if (!question || !subject) {
+          e.preventDefault();
+          showToast('Please fill all fields', '⚠️');
+        }
+      });
+    }
+  }
+
+  // Instructor Dashboard Doubt Overlay
+  const instructorDoubtBtn = document.getElementById('open-instructor-doubt-tab');
+  const instructorDoubtOverlay = document.getElementById('instructor-doubt-overlay');
+  const closeInstructorDoubtBtn = document.getElementById('close-instructor-doubt-tab');
+  const instructorDoubtForm = document.getElementById('instructor-doubt-form');
+
+  if (instructorDoubtBtn && instructorDoubtOverlay) {
+    instructorDoubtBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      instructorDoubtOverlay.style.display = 'block';
+      document.body.style.overflow = 'hidden';
+    });
+
+    closeInstructorDoubtBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      instructorDoubtOverlay.style.display = 'none';
+      document.body.style.overflow = '';
+      if (instructorDoubtForm) instructorDoubtForm.reset();
+    });
+
+    instructorDoubtOverlay.addEventListener('click', (e) => {
+      if (e.target === instructorDoubtOverlay) {
+        instructorDoubtOverlay.style.display = 'none';
+        document.body.style.overflow = '';
+        if (instructorDoubtForm) instructorDoubtForm.reset();
+      }
+    });
+
+    if (instructorDoubtForm) {
+      instructorDoubtForm.addEventListener('submit', (e) => {
+        const question = instructorDoubtForm.querySelector('[name="question"]').value.trim();
+        const subject = instructorDoubtForm.querySelector('[name="subject"]').value;
+        
+        if (!question || !subject) {
+          e.preventDefault();
+          showToast('Please fill all fields', '⚠️');
+        }
+      });
+    }
+  }
+
+  // Close overlays on Escape key
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (userDoubtOverlay && userDoubtOverlay.style.display === 'block') {
+        userDoubtOverlay.style.display = 'none';
+        document.body.style.overflow = '';
+      }
+      if (instructorDoubtOverlay && instructorDoubtOverlay.style.display === 'block') {
+        instructorDoubtOverlay.style.display = 'none';
+        document.body.style.overflow = '';
+      }
+    }
+  });
+}
+
 function initGlobalSiteScripts() {
   initRevealAnimations();
   initBackToTopButton();
@@ -146,6 +245,7 @@ function initGlobalSiteScripts() {
   initNoteFeedbackToggles();
   initNoteDeleteConfirmations();
   initPlaceholderActions();
+  initDoubtOverlays();
 }
 
 document.addEventListener('DOMContentLoaded', initGlobalSiteScripts);

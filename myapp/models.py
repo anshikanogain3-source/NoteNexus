@@ -143,3 +143,75 @@ class FeedbackMessage(models.Model):
     def __str__(self):
         return self.feedback_type
 
+
+class Doubt(models.Model):
+    SUBJECT_CHOICES = [
+        ('programming', 'Programming'),
+        ('web_dev', 'Web Development'),
+        ('database', 'Database'),
+        ('dsa', 'Data Structures & Algorithms'),
+        ('machine_learning', 'Machine Learning'),
+        ('cloud', 'Cloud Computing'),
+        ('devops', 'DevOps'),
+        ('other', 'Other'),
+    ]
+
+    question = models.TextField()
+    subject = models.CharField(
+        max_length=50,
+        choices=SUBJECT_CHOICES,
+        default='other'
+    )
+    asked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='doubts_asked'
+    )
+    instructor_response = models.TextField(
+        blank=True,
+        null=True
+    )
+    answered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='doubts_answered'
+    )
+    is_answered = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'Doubt by {self.asked_by}: {self.question[:50]}'
+
+    @property
+    def reply_count(self):
+        return self.replies.count()
+
+
+class DoubtReply(models.Model):
+    doubt = models.ForeignKey(
+        Doubt,
+        on_delete=models.CASCADE,
+        related_name='replies'
+    )
+    replied_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='doubt_replies'
+    )
+    reply_text = models.TextField()
+    is_instructor_reply = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['created_at']
+
+    def __str__(self):
+        return f'Reply to {self.doubt.id} by {self.replied_by}'
+

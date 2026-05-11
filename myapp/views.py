@@ -14,9 +14,10 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.clickjacking import xframe_options_sameorigin
+from django.db.models import Q
 
-from .forms import ContactForm, FeedbackForm, NoteUploadForm
-from .models import ContactMessage, FeedbackMessage, NoteComment, NoteRating, UploadedNote
+from .forms import ContactForm, FeedbackForm, NoteUploadForm, DoubtForm, DoubtReplyForm
+from .models import ContactMessage, FeedbackMessage, NoteComment, NoteRating, UploadedNote, Doubt, DoubtReply
 
 
 def home(request):
@@ -242,6 +243,65 @@ def _handle_student_upload_review(request):
         messages.error(request, 'Choose approve or reject for the upload.')
 
 
+def _handle_doubt_reply(request):
+    doubt_id = request.POST.get('doubt_id')
+    reply_text = request.POST.get('reply_text', '').strip()
+
+    if not doubt_id or not reply_text:
+        messages.error(request, 'Please provide a reply.')
+        return
+
+    doubt = get_object_or_404(Doubt, pk=doubt_id)
+    is_instructor = request.user.groups.filter(name='Instructors').exists()
+
+    DoubtReply.objects.create(
+        doubt=doubt,
+        replied_by=request.user,
+        reply_text=reply_text,
+        is_instructor_reply=is_instructor,
+    )
+
+    messages.success(request, 'Your reply has been posted.')
+
+
+def _handle_mark_doubt_solved(request):
+    doubt_id = request.POST.get('doubt_id')
+
+    if not doubt_id:
+        messages.error(request, 'Invalid request.')
+        return
+
+    doubt = get_object_or_404(Doubt, pk=doubt_id)
+    
+    # Only the person who asked the question can mark it as solved
+    if doubt.asked_by != request.user:
+        messages.error(request, 'You can only mark your own questions as solved.')
+        return
+
+    doubt.is_answered = True
+    doubt.save()
+    messages.success(request, 'Question marked as solved!')
+
+
+def _handle_unmark_doubt_solved(request):
+    doubt_id = request.POST.get('doubt_id')
+
+    if not doubt_id:
+        messages.error(request, 'Invalid request.')
+        return
+
+    doubt = get_object_or_404(Doubt, pk=doubt_id)
+    
+    # Only the person who asked the question can unmark it as solved
+    if doubt.asked_by != request.user:
+        messages.error(request, 'You can only change your own questions.')
+        return
+
+    doubt.is_answered = False
+    doubt.save()
+    messages.success(request, 'Question marked as unresolved!')
+
+
 @never_cache
 def auth_view(request):
     if request.user.is_authenticated and request.method != 'POST':
@@ -348,6 +408,18 @@ def instructor_dashboard_view(request):
         _handle_student_upload_review(request)
         return redirect('instructor')
 
+    if request.method == 'POST' and request.POST.get('action') == 'reply_doubt':
+        _handle_doubt_reply(request)
+        return redirect('instructor')
+
+    if request.method == 'POST' and request.POST.get('action') == 'mark_doubt_solved':
+        _handle_mark_doubt_solved(request)
+        return redirect('instructor')
+
+    if request.method == 'POST' and request.POST.get('action') == 'unmark_doubt_solved':
+        _handle_unmark_doubt_solved(request)
+        return redirect('instructor')
+
     if request.method == 'POST':
         note_form, upload_success = _upload_note_to_cloudinary(request, 'instructor')
 
@@ -358,6 +430,7 @@ def instructor_dashboard_view(request):
         'my_uploads': UploadedNote.objects.filter(uploader=request.user)[:5],
         'pending_student_uploads': UploadedNote.objects.filter(uploader_role='student', status='pending')[:10],
         'available_notes': _available_notes()[:10],
+        'community_doubts': Doubt.objects.all()[:15],
     })
 
 
@@ -375,6 +448,18 @@ def user_dashboard_view(request):
         _handle_note_delete(request)
         return redirect('user')
 
+    if request.method == 'POST' and request.POST.get('action') == 'reply_doubt':
+        _handle_doubt_reply(request)
+        return redirect('user')
+
+    if request.method == 'POST' and request.POST.get('action') == 'mark_doubt_solved':
+        _handle_mark_doubt_solved(request)
+        return redirect('user')
+
+    if request.method == 'POST' and request.POST.get('action') == 'unmark_doubt_solved':
+        _handle_unmark_doubt_solved(request)
+        return redirect('user')
+
     if request.method == 'POST':
         note_form, upload_success = _upload_note_to_cloudinary(request, 'student')
 
@@ -384,6 +469,7 @@ def user_dashboard_view(request):
         'dashboard_stats': _dashboard_stats(),
         'my_uploads': UploadedNote.objects.filter(uploader=request.user)[:5],
         'available_notes': _available_notes()[:10],
+        'community_doubts': Doubt.objects.all()[:15],
     })
 
 
@@ -457,3 +543,46 @@ def about_view(request):
         'contact_form': contact_form,
         'feedback_form': feedback_form,
     })
+
+
+@login_required(login_url='auth')
+def ask_doubt_view(request):
+    if request.method == 'POST':
+        form = DoubtForm(request.POST)
+        if form.is_valid():
+            doubt = Doubt.objects.create(
+                question=form.cleaned_data['question'],
+                subject=form.cleaned_data['subject'],
+                asked_by=request.user,
+            )
+            return redirect(request.POST.get('next', 'user'))
+    
+    form = DoubtForm()
+    return render(request, 'myapp/ask_doubt.html', {'form': form})
+
+
+def user_dashboard(request):
+
+    search_query = request.GET.get('search', '')
+    sort_option = request.GET.get('sort', 'latest')
+
+    notes = UploadedNote.objects.filter(status='published')
+
+    # SEARCH
+    if search_query:
+        notes = notes.filter(
+            Q(title__icontains=search_query) |
+            Q(uploader_name__icontains=search_query)
+        )
+
+    # SORTING
+    if sort_option == 'popular':
+        notes = notes.order_by('-download_count')
+    else:
+        notes = notes.order_by('-created_at')
+
+    context = {
+        'notes': notes,
+    }
+
+    return render(request, 'myapp/user_dashboard.html', context)

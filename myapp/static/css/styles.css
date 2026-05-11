@@ -43,6 +43,22 @@
   to { transform: rotate(360deg); }
 }
 
+@keyframes overlayFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes overlaySlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Animation utility classes */
 .anim-fade-up   { animation: fadeInUp   0.7s ease both; }
 .anim-fade-left { animation: fadeInLeft 0.7s ease both; }
@@ -1366,4 +1382,86 @@ label input[type="checkbox"]:focus,
 label input[type="radio"]:focus {
   outline: none;
   box-shadow: 0 0 0 2px rgba(0, 168, 45, 0.2);
+}
+
+/* ========== OVERLAY STYLES ========== */
+/* User and Instructor Doubt Overlay */
+#user-doubt-overlay,
+#instructor-doubt-overlay {
+  animation: overlayFadeIn 0.3s ease-out;
+}
+
+#user-doubt-overlay > div,
+#instructor-doubt-overlay > div {
+  animation: overlaySlideUp 0.4s ease-out;
+}
+
+#user-doubt-overlay[style*="display: none"],
+#instructor-doubt-overlay[style*="display: none"] {
+  animation: none;
+}
+
+/* Close button styling for overlays */
+#close-user-doubt-tab,
+#close-instructor-doubt-tab {
+  transition: all 0.2s ease;
+}
+
+#close-user-doubt-tab:hover,
+#close-instructor-doubt-tab:hover {
+  color: var(--primary-color);
+  transform: scale(1.1);
+}
+
+/* Doubt form styling */
+#user-doubt-form,
+#instructor-doubt-form {
+  display: grid;
+  gap: 1rem;
+}
+
+#user-doubt-form .form-group,
+#instructor-doubt-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+#user-doubt-form label,
+#instructor-doubt-form label {
+  font-weight: 600;
+  color: var(--text-dark);
+  font-size: 0.95rem;
+}
+
+#user-doubt-form textarea,
+#instructor-doubt-form textarea {
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-family: inherit;
+  padding: 0.75rem;
+  transition: all 0.3s ease;
+}
+
+#user-doubt-form textarea:focus,
+#instructor-doubt-form textarea:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(0, 168, 45, 0.1);
+  outline: none;
+}
+
+#user-doubt-form select,
+#instructor-doubt-form select {
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 0.75rem;
+  font-family: inherit;
+  transition: all 0.3s ease;
+}
+
+#user-doubt-form select:focus,
+#instructor-doubt-form select:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(0, 168, 45, 0.1);
+  outline: none;
 }
