@@ -215,3 +215,51 @@ class DoubtReply(models.Model):
     def __str__(self):
         return f'Reply to {self.doubt.id} by {self.replied_by}'
 
+
+class PYQ(models.Model):
+    TYPE_CHOICES = [
+        ('midterm', 'Midterm'),
+        ('endterm', 'Endterm'),
+        ('quiz', 'Quiz'),
+        ('assignment', 'Assignment'),
+        ('other', 'Other'),
+    ]
+
+    paper_title = models.CharField(max_length=200)
+    year = models.IntegerField(validators=[MinValueValidator(1990), MaxValueValidator(2100)])
+    university = models.CharField(max_length=200)
+    semester = models.CharField(max_length=50)
+    pyq_type = models.CharField(max_length=20, choices=TYPE_CHOICES, default='other')
+    uploader = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='uploaded_pyqs'
+    )
+    original_filename = models.CharField(max_length=255)
+    file_type = models.CharField(max_length=120, blank=True)
+    file_size = models.PositiveIntegerField(default=0)
+    cloudinary_public_id = models.CharField(max_length=255)
+    cloudinary_resource_type = models.CharField(max_length=50, default='auto')
+    document_url = models.URLField(max_length=1000)
+    view_count = models.PositiveIntegerField(default=0)
+    download_count = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-year', '-created_at']
+
+    def __str__(self):
+        return f'{self.paper_title} - {self.year}'
+
+    @property
+    def file_extension(self):
+        return os.path.splitext(self.original_filename)[1].lower().lstrip('.')
+
+    @property
+    def is_image(self):
+        return self.file_extension in {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+
+    @property
+    def is_pdf(self):
+        return self.file_extension == 'pdf'
+

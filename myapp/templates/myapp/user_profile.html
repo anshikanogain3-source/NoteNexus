@@ -118,22 +118,27 @@
             <div class="profile-card">
                 <p style="font-size: 0.9rem; color: var(--text-gray); margin-bottom: 1rem;">Directly email instructors
                     or other users for queries & requesting notes.</p>
-                <form>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="send_email">
                     <div class="form-group">
-                        <label for="email-to">To (Email Address)</label>
-                        <input type="email" id="email-to" placeholder="recipient@example.com">
+                        <label for="id_to_email">To (Email Address)</label>
+                        <input type="email" id="id_to_email" name="to_email" placeholder="recipient@example.com" required
+                            style="width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 6px; font-family: inherit;">
                     </div>
                     <div class="form-group">
-                        <label for="email-subject">Subject</label>
-                        <input type="text" id="email-subject" placeholder="e.g. Request for Thermodynamics Notes">
+                        <label for="id_subject">Subject</label>
+                        <input type="text" id="id_subject" name="subject" placeholder="e.g. Request for Thermodynamics Notes" required
+                            style="width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 6px; font-family: inherit;"
+                            minlength="3" maxlength="200">
                     </div>
                     <div class="form-group">
-                        <label for="email-body">Message</label>
-                        <textarea id="email-body" rows="5"
+                        <label for="id_message">Message</label>
+                        <textarea id="id_message" name="message" placeholder="Type your message here..." required rows="5"
                             style="width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 6px; font-family: inherit; resize: vertical;"
-                            placeholder="Type your message here..."></textarea>
+                            minlength="10" maxlength="5000"></textarea>
                     </div>
-                    <button type="button" class="btn-submit"
+                    <button type="submit" class="btn-submit"
                         style="width: auto; padding: 0.6rem 1.5rem; margin-top: 0;">
                         Send Email
                     </button>

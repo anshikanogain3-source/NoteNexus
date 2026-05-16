@@ -17,11 +17,12 @@ from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.db.models import Q
 
 from .forms import ContactForm, FeedbackForm, NoteUploadForm, DoubtForm, DoubtReplyForm
-from .models import ContactMessage, FeedbackMessage, NoteComment, NoteRating, UploadedNote, Doubt, DoubtReply
-
+from .models import ContactMessage, FeedbackMessage, NoteComment, NoteRating, UploadedNote, Doubt, DoubtReply, PYQ
+from .forms import SendProfileEmailForm
+from .email_utils import send_confirmation_email, send_profile_contact_email
 
 def home(request):
-    return render(request, 'myapp/home.html')
+    return render(request, 'myapp/home.html') 
 
 
 def base(request):
@@ -87,6 +88,34 @@ def _handle_profile_post(request):
             for errors in form.errors.values():
                 for error in errors:
                     messages.error(request, error)
+
+    elif action == 'send_email':
+        email_form = SendProfileEmailForm(request.POST)
+        if email_form.is_valid():
+            to_email = email_form.cleaned_data['to_email']
+            subject = email_form.cleaned_data['subject']
+            message = email_form.cleaned_data['message']
+            
+            result = send_profile_contact_email(
+                recipient_email=to_email,
+                sender_name=request.user.get_full_name() or request.user.username,
+                sender_email=request.user.email,
+                subject=subject,
+                message=message,
+            )
+            
+            if result.get('success'):
+                send_confirmation_email(request.user.email, request.user.get_full_name() or request.user.username)
+                messages.success(request, 'Your email has been sent successfully!')
+            else:
+                error_message = result.get('message') or 'Unknown error'
+                if result.get('suggested_action'):
+                    error_message = f'{error_message} {result["suggested_action"]}'
+                messages.error(request, f'Failed to send email: {error_message}')
+        else:
+            for field, errors in email_form.errors.items():
+                for error in errors:
+                    messages.error(request, f'{error}')
 
 
 def _dashboard_stats():
@@ -198,6 +227,62 @@ def _handle_note_feedback(request):
         messages.success(request, 'Your feedback was saved.')
     else:
         messages.error(request, 'Add a star rating or comment before submitting.')
+
+
+def _upload_pyq_to_cloudinary(request):
+    from .forms import PYQUploadForm
+    from .models import PYQ
+    
+    form = PYQUploadForm(request.POST, request.FILES)
+
+    if not form.is_valid():
+        messages.error(request, 'Please correct the PYQ upload form and try again.')
+        return form, None
+
+    if not _cloudinary_is_configured():
+        messages.error(
+            request,
+            'Cloudinary is not configured. Add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET to your .env file.',
+        )
+        return form, None
+
+    cloudinary.config(
+        cloud_name=settings.CLOUDINARY['cloud_name'],
+        api_key=settings.CLOUDINARY['api_key'],
+        api_secret=settings.CLOUDINARY['api_secret'],
+        secure=True,
+    )
+
+    document = form.cleaned_data['document']
+    try:
+        upload_result = cloudinary.uploader.upload(
+            document,
+            folder='notenexus/pyqs',
+            resource_type='auto',
+            use_filename=True,
+            unique_filename=True,
+        )
+    except Exception as error:
+        messages.error(request, f'Cloudinary upload failed: {error}')
+        return form, None
+
+    pyq = PYQ.objects.create(
+        paper_title=form.cleaned_data['paper_title'],
+        year=form.cleaned_data['year'],
+        university=form.cleaned_data['university'],
+        semester=form.cleaned_data['semester'],
+        pyq_type=form.cleaned_data['pyq_type'],
+        uploader=request.user,
+        original_filename=document.name,
+        file_type=document.content_type or '',
+        file_size=document.size,
+        cloudinary_public_id=upload_result['public_id'],
+        cloudinary_resource_type=upload_result.get('resource_type', 'auto'),
+        document_url=upload_result['secure_url'],
+    )
+
+    messages.success(request, 'PYQ uploaded successfully.')
+    return PYQUploadForm(), pyq
 
 
 def _handle_note_delete(request):
@@ -388,7 +473,7 @@ def logout_view(request):
 
 @login_required(login_url='auth')
 @never_cache
-def instructor_dashboard_view(request):
+def instructor_dashboard_view(request):   
     if not request.user.groups.filter(name='Instructors').exists():
         messages.error(request, 'Please login as an instructor to access that page.')
         return redirect('auth')
@@ -430,6 +515,7 @@ def instructor_dashboard_view(request):
         'my_uploads': UploadedNote.objects.filter(uploader=request.user)[:5],
         'pending_student_uploads': UploadedNote.objects.filter(uploader_role='student', status='pending')[:10],
         'available_notes': _available_notes()[:10],
+        'available_pyqs': PYQ.objects.all()[:10],
         'community_doubts': Doubt.objects.all()[:15],
     })
 
@@ -437,8 +523,13 @@ def instructor_dashboard_view(request):
 @login_required(login_url='auth')
 @never_cache
 def user_dashboard_view(request):
+    from .models import PYQ
+    from .forms import PYQUploadForm
+    
     note_form = NoteUploadForm()
+    pyq_form = PYQUploadForm()
     upload_success = None
+    pyq_upload_success = None
 
     if request.method == 'POST' and request.POST.get('action') == 'note_feedback':
         _handle_note_feedback(request)
@@ -460,15 +551,22 @@ def user_dashboard_view(request):
         _handle_unmark_doubt_solved(request)
         return redirect('user')
 
-    if request.method == 'POST':
+    if request.method == 'POST' and request.POST.get('action') != 'upload_pyq':
         note_form, upload_success = _upload_note_to_cloudinary(request, 'student')
+
+    if request.method == 'POST' and request.POST.get('action') == 'upload_pyq':
+        pyq_form, pyq_upload_success = _upload_pyq_to_cloudinary(request)
 
     return render(request, 'myapp/user_dashboard.html', {
         'note_form': note_form,
+        'pyq_form': pyq_form,
         'upload_success': upload_success,
+        'pyq_upload_success': pyq_upload_success,
         'dashboard_stats': _dashboard_stats(),
         'my_uploads': UploadedNote.objects.filter(uploader=request.user)[:5],
+        'my_pyqs': PYQ.objects.filter(uploader=request.user)[:5],
         'available_notes': _available_notes()[:10],
+        'available_pyqs': PYQ.objects.all()[:10],
         'community_doubts': Doubt.objects.all()[:15],
     })
 
@@ -494,6 +592,13 @@ def note_download_redirect(request, note_id):
     note = get_object_or_404(UploadedNote, pk=note_id, status='published')
     UploadedNote.objects.filter(pk=note.pk).update(download_count=F('download_count') + 1)
     return redirect(note.document_url)
+
+
+def pyq_download_redirect(request, pyq_id):
+    from .models import PYQ
+    pyq = get_object_or_404(PYQ, pk=pyq_id)
+    PYQ.objects.filter(pk=pyq.pk).update(download_count=F('download_count') + 1)
+    return redirect(pyq.document_url)
 
 
 @login_required(login_url='auth')
